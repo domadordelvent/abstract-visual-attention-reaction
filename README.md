@@ -97,6 +97,22 @@ Run graphical suites sequentially on an active desktop. They use real rendering 
 
 See [TEST_RESULTS.md](TEST_RESULTS.md) for verified results and limitations.
 
+## Odoo Integration
+
+Play inside [Cognitive Games for Odoo 18 Community](https://github.com/domadordelvent/odoo-cognitive-games) from **Cognitive Games → Play**. Completed sessions sync to the signed-in account and appear in **Results** and **Statistics**.
+
+![Game running inside Cognitive Games Play](screenshots/odoo/play.png)
+
+*Play shows the original game running inside Odoo 18 Community.*
+
+![Odoo Results showing fictional game sessions](screenshots/odoo/results.png)
+
+*Results lists fictional sessions and the metrics recorded by the game.*
+
+![Odoo Statistics showing average accuracy and reaction time over time](screenshots/odoo/statistics.png)
+
+*Statistics shows the native charts for average accuracy and reaction time side by side.*
+
 ## License
 
 [MIT](LICENSE).
