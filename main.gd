@@ -1,4 +1,6 @@
 extends Control
+const Results = preload("res://session_results.gd")
+var session_results := Results.new("abstract-visual-attention-reaction")
 const Visuals = preload("res://visuals.gd")
 const Stimuli = preload("res://stimuli.gd")
 const Targets = preload("res://targets.gd")
@@ -77,6 +79,14 @@ func panel() -> PanelContainer:
 	node.add_theme_stylebox_override("panel", Visuals.box("1c2a36", "334657"))
 	return node
 
+const Presentation = preload("res://presentation/panel.gd")
+var cover := Presentation.new()
+
+const UI = preload("res://play/kit.gd")
+var session_strip: Control
+var heading: Control
+var brand: Label
+
 func _ready() -> void:
 	rng.randomize()
 	history.load_sessions()
@@ -100,10 +110,13 @@ func _ready() -> void:
 	var toolbar := HBoxContainer.new()
 	toolbar.add_theme_constant_override("separation", 12)
 	content.add_child(toolbar)
-	var brand := label("ATTENTION • REACTION", 13)
+	brand = label("ATTENTION • REACTION", 13)
 	brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	toolbar.add_child(brand)
+	heading = UI.header(toolbar,"Abstract Visual Attention","CONTOUR & COLOR")
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.hide()
 	abort_button = button("End test", _abort)
 	toolbar.add_child(abort_button)
 	mute = button("Mute", _toggle_mute)
@@ -126,10 +139,17 @@ func _ready() -> void:
 		bar_style.set_corner_radius_all(3)
 		progress.add_theme_stylebox_override(key, bar_style)
 	content.add_child(progress)
+	session_strip = UI.layer(content,62)
+	session_strip.draw.connect(_draw_session)
+	session_strip.hide()
+	progress.value_changed.connect(func(_value): session_strip.queue_redraw())
 	arena = panel()
 	arena.custom_minimum_size.y = 280
 	arena.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(arena)
+	arena.draw.connect(_draw_field)
+	arena.resized.connect(arena.queue_redraw)
+	arena.add_theme_stylebox_override("panel",Visuals.box("1c2a36","3b5567"))
 	figure = Control.new()
 	figure.set_script(Figure)
 	arena.add_child(figure)
@@ -185,6 +205,12 @@ func _ready() -> void:
 	add_child(error_feedback)
 	resized.connect(_responsive)
 	_menu()
+	Presentation.track(progress)
+	start.icon = preload("res://presentation/check.svg")
+	history_button.icon = preload("res://presentation/clock.svg")
+	back.icon = preload("res://presentation/arrow.svg")
+	cover.setup(self, "Abstract Visual Attention", "Remember the shape and color. Click only when both match. The target changes every ten figures.", ["Study the target","Compare","Respond"], _start_session, [], false, "History & sound")
+
 
 func _menu(message: String = "") -> void:
 	phase = Phase.MENU
@@ -216,7 +242,9 @@ func is_testing() -> bool:
 	return phase in [Phase.TRANSITION_DRAWING, Phase.TRANSITION, Phase.DRAWING, Phase.PREVIEW, Phase.COUNTDOWN, Phase.GAP, Phase.STIMULUS]
 
 func _start_session() -> void:
+	cover.close()
 	shape_gallery.hide()
+	session_results.reset()
 	audio.start_session()
 	stimulus_count = Stimuli.SESSION_COUNT
 	error_feedback.clear()
@@ -233,8 +261,8 @@ func _start_session() -> void:
 	results_panel.hide()
 	history_panel.hide()
 	abort_button.show()
-	progress.show()
-	progress_label.show()
+	progress.hide()
+	progress_label.hide()
 	progress.max_value = stimulus_count
 	progress.value = 0
 	progress_label.text = "0 / %d stimuli" % stimulus_count
@@ -273,6 +301,7 @@ func _show_target_change() -> void:
 	overlay.modulate.a = 0.65
 	status.text = "TARGET CHANGE"
 	instructions.text = "The next block uses a new target."
+	session_strip.queue_redraw()
 	phase = Phase.TRANSITION_DRAWING
 	_arm_render_callback()
 
@@ -287,6 +316,7 @@ func _show_target_preview() -> void:
 		target_previews[i].visible = i < active_targets.size()
 		target_previews[i].display(active_targets[i] if i < active_targets.size() else {})
 	phase = Phase.DRAWING
+	session_strip.queue_redraw()
 	drawing_preview = true
 	_arm_render_callback()
 
@@ -348,6 +378,7 @@ func _advance(now: int) -> void:
 			phase = Phase.COUNTDOWN
 			countdown_number = 3
 			overlay.text = "3"
+			session_strip.queue_redraw()
 			status.text = "GET READY"
 			instructions.text = "Click only for the target shape and color."
 			deadline_us = now + 1000000
@@ -360,8 +391,10 @@ func _advance(now: int) -> void:
 				overlay.text = ""
 				status.text = "TEST IN PROGRESS"
 				_begin_gap(now)
+				session_strip.queue_redraw()
 		Phase.GAP:
 			progress_label.text = "Block %d/4 · %d/%d stimuli" % [current_block + 1, cursor + 1, stimulus_count]
+			session_strip.queue_redraw()
 			_show_figure(sequence[cursor])
 		Phase.STIMULUS:
 			responses.finish()
@@ -401,6 +434,7 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _complete() -> void:
+	if phase == Phase.RESULTS: return
 	phase = Phase.RESULTS
 	audio.complete_session()
 	notice.show()
@@ -410,6 +444,7 @@ func _complete() -> void:
 	latest["interval_min"] = interval_min
 	latest["interval_max"] = interval_max
 	history.record(latest)
+	session_results.finish_attention(latest)
 	arena.hide()
 	abort_button.hide()
 	progress.hide()
@@ -418,6 +453,10 @@ func _complete() -> void:
 	instructions.text = "Lower reaction times are better only when accuracy remains high.\nReaction times use correct target responses."
 	results_text.text = format_results(latest)
 	results_panel.show()
+	cover.selector.hide()
+	cover.more.text = "Full results"
+	cover.launch.text = "Repeat"
+	cover.summary(latest.hits+latest.correct_rejections,latest.omissions+latest.false_alarms,latest.hits,latest.mean_ms)
 	start.text = "Repeat test"
 	start.show()
 	history_button.show()
@@ -440,6 +479,7 @@ static func format_results(r: Dictionary) -> String:
 		+ ("\nNo valid target responses; reaction times are unavailable." if r.mean_ms == null else ""))
 
 func _show_history() -> void:
+	cover.close()
 	audio.click()
 	phase = Phase.HISTORY
 	shape_gallery.hide()
@@ -478,6 +518,7 @@ func _render_history() -> void:
 		history_panel.add_child(card)
 
 func _back() -> void:
+	cover.close()
 	audio.click()
 	_menu()
 
@@ -506,8 +547,53 @@ func _responsive() -> void:
 		page_margin.add_theme_constant_override("margin_" + side, 16 if compact else 24)
 	content.add_theme_constant_override("separation", 12 if compact else 16)
 	title_label.add_theme_font_size_override("font_size", 26 if compact else 30)
-	title_label.visible = not (compact and is_testing())
+	var active := is_testing()
+	heading.visible = active and viewport_size.x >= 708
+	brand.visible = not heading.visible
+	title_label.visible = not active
+	session_strip.visible = active
+	if active:
+		status.hide()
+		instructions.add_theme_font_size_override("font_size",21 if not compact else 17)
+		session_strip.queue_redraw()
+	else:
+		status.show()
+		instructions.add_theme_font_size_override("font_size",18)
 	for thumbnail in gallery_grid.get_children():
 		thumbnail.custom_minimum_size = Vector2.ONE * (40 if compact else 48)
 	footer.visible = not is_testing()
 	arena.custom_minimum_size.y = clampf(viewport_size.y * 0.35, 140, 280) if is_testing() else 120.0
+
+func _draw_session():
+	var c := session_strip
+	var width := c.size.x
+	var trial := mini(stimulus_count,cursor + int(phase == Phase.STIMULUS or (phase == Phase.DRAWING and not drawing_preview)))
+	c.draw_style_box(UI.box(),Rect2(Vector2.ZERO,c.size))
+	c.draw_texture_rect(UI.STEP,Rect2(16,19,24,24),false,UI.MINT)
+	UI.text(c,"Block %d / 4" % (current_block+1),50,37,16)
+	if width < 510:
+		UI.text(c,"%d / %d" % [trial,stimulus_count],width-108,37,17)
+		return
+	UI.text(c,"%d / %d" % [trial,stimulus_count],width-106,38,19)
+	if width>=760:
+		UI.text(c,status.text,0,18,12,UI.MUTED,width)
+	var pitch := (width-288)/4
+	for block in 4:
+		var x := 158+block*pitch
+		# Four groups of ticks, one per silhouette, never encode identity.
+		for index in 10:
+			var done := block*10+index < cursor
+			var height := 20 if block == current_block else 10
+			var point := Vector2(x+index*(pitch-14)/10,31-height/2.0)
+			c.draw_line(point,point+Vector2(0,height),UI.MINT if done else UI.LINE,3)
+
+func _draw_field():
+	# Static, low-contrast contours stay at the edges of the field.
+	var w := arena.size.x
+	var h := arena.size.y
+	if w<540: return
+	for side in [-1,1]:
+		for i in 3:
+			var center := Vector2(w/2+side*(w/2+94+i*14),h/2)
+			var angle := PI if side==1 else 0.0
+			arena.draw_arc(center,176,angle-0.77,angle+0.77,64,Color("344b5c"),1.4,true)

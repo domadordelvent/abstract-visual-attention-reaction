@@ -1,14 +1,31 @@
 # Abstract Visual Attention & Reaction
 
-An offline cognitive practice game built with **Godot 4.7.2** and GDScript. Practice sustained visual attention, remembering a changing target, response inhibition, and reaction speed by recognizing abstract shapes and colors.
+**v1.0.0 · Godot 4.7.2 · GDScript · MIT**
 
-**[Watch the YouTube demonstration](https://youtu.be/lAlAETRamKw)**
+Match both contour and color as targets change across four blocks. The display tracks 40 trials and keeps the response area free of controls.
 
-![Abstract Visual Attention & Reaction](screenshots/gameplay.png)
+| Start screen | Exercise |
+| --- | --- |
+| ![Abstract Visual Attention & Reaction start screen](screenshots/cover.png) | ![Abstract Visual Attention & Reaction exercise](screenshots/exercise.png) |
 
-The screenshot is an unedited capture of the running application during gameplay, rendered by Godot at 800 × 900 pixels.
+This exercise is part of a modular cognitive training platform. It runs independently and integrates with [Cognitive Games for Odoo 18](https://github.com/domadordelvent/odoo-cognitive-games). It is not a clinical diagnostic instrument. No claim of clinical efficacy is made.
 
-This application is intended for **cognitive practice and experimentation, not clinical diagnosis** or standardized clinical assessment. Its cognitive effectiveness has not been clinically validated.
+## Quick start
+
+Import `project.godot` in Godot 4.7.2 and press **F5**. For a fresh checkout from a terminal, run the following commands in the repository root.
+
+```sh
+godot --headless --editor --import
+godot --path .
+```
+
+## Odoo integration
+
+Open **Cognitive Games → Play** in [18.0.8.0.0](https://github.com/domadordelvent/odoo-cognitive-games/releases/tag/18.0.8.0.0). The bundled Web export queues completed sessions for the signed-in user. **Results** retains the original JSON and **Statistics** supports longitudinal review. Retries reuse the session ID to prevent duplicates.
+
+![Abstract Visual Attention & Reaction running in Odoo](screenshots/odoo.png)
+
+Desktop sessions are written to `user://cognitive-results/abstract-visual-attention-reaction/`. Set `COGNITIVE_RESULTS_DIR` to change the parent directory.
 
 ## Features
 
@@ -97,22 +114,6 @@ Run graphical suites sequentially on an active desktop. They use real rendering 
 
 See [TEST_RESULTS.md](TEST_RESULTS.md) for verified results and limitations.
 
-## Odoo Integration
-
-Play inside [Cognitive Games for Odoo 18 Community](https://github.com/domadordelvent/odoo-cognitive-games) from **Cognitive Games → Play**. Completed sessions sync to the signed-in account and appear in **Results** and **Statistics**.
-
-![Game running inside Cognitive Games Play](screenshots/odoo/play.png)
-
-*Play shows the original game running inside Odoo 18 Community.*
-
-![Odoo Results showing fictional game sessions](screenshots/odoo/results.png)
-
-*Results lists fictional sessions and the metrics recorded by the game.*
-
-![Odoo Statistics showing average accuracy and reaction time over time](screenshots/odoo/statistics.png)
-
-*Statistics shows the native charts for average accuracy and reaction time side by side.*
-
 ## License
 
-[MIT](LICENSE).
+The game is released under the [MIT License](LICENSE). DejaVu Sans retains its [font license](presentation/LICENSE.txt). See the [Godot license and third-party notices](https://godotengine.org/license/).

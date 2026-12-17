@@ -110,6 +110,8 @@ func run_mode(value: String) -> void:
 	game.set_process(false)
 	root.grab_focus()
 	await create_timer(0.2).timeout
+	await pointer(game.cover.more.get_global_rect().get_center())
+	await process_frame
 	await capture("menu")
 	check_gallery()
 	await pointer(game.start.get_global_rect().get_center())
@@ -150,6 +152,8 @@ func run_mode(value: String) -> void:
 	check(game.phase == game.Phase.RESULTS and game.latest.total == 40, "Rendered session completes")
 	check(game.latest.hits == 12 and game.latest.accuracy == 100, "Rendered mode-specific scoring")
 	await capture("results")
+	await pointer(game.cover.more.get_global_rect().get_center())
+	await process_frame
 	game._show_history()
 	check(not game.shape_gallery.visible, "Gallery hidden in history")
 	check(game.history_panel.get_child_count() == 1, "Unified history shows result")
